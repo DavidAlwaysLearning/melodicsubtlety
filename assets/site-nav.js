@@ -73,6 +73,127 @@
       }
     } catch (err) {}
   }, true);
+
+  /* Spotify, Apple Music, and Amazon Music taps. Capture phase, click and middle-click.
+     Never calls preventDefault, so the store still opens. GoatCounter gets
+     prefix-slug (spotify-halcyon, apple-melodic-subtlety-solo-piano, amazon-artist)
+     and the current page as referrer, matching score-download referrers. */
+  var storeHosts = {
+    "open.spotify.com": "spotify",
+    "music.apple.com": "apple",
+    "music.amazon.com": "amazon"
+  };
+
+  function kebabCase(value) {
+    var text = String(value || "");
+    try {
+      if (text.normalize) text = text.normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
+    } catch (err) {}
+    return text.toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  }
+
+  function cleanStoreLabel(text) {
+    return String(text || "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .replace(/^\s*listen on\s+/i, "")
+      .replace(/\s+on\s+(spotify|apple music|amazon music)\s*$/i, "")
+      .replace(/^(spotify|apple music|amazon music)$/i, "")
+      .trim();
+  }
+
+  function trackItem(a) {
+    var li = a.closest ? a.closest("li") : null;
+    if (!li) return null;
+    if (li.closest && (li.closest(".tracks") || li.closest("ol.tracks"))) return li;
+    if (li.querySelector && li.querySelector(".track-links, .song-links")) return li;
+    return null;
+  }
+
+  function trackNameFromItem(li) {
+    var source = li.querySelector(".track-title, .track-name, .piece");
+    if (!source) {
+      var kids = li.children;
+      for (var i = 0; i < kids.length; i++) {
+        if (kids[i].querySelector && kids[i].querySelector(".track-links, .song-links, a[href]")) {
+          source = kids[i];
+          break;
+        }
+      }
+    }
+    if (!source) source = li;
+    var clone = source.cloneNode(true);
+    var drop = clone.querySelectorAll(".track-links, .song-links, a, script, style");
+    for (var j = 0; j < drop.length; j++) {
+      if (drop[j].parentNode) drop[j].parentNode.removeChild(drop[j]);
+    }
+    return (clone.textContent || "").replace(/\s+/g, " ").trim();
+  }
+
+  function albumNameFromUrl(url) {
+    /* Apple Music puts the album or track name in the path: /album/melodic-subtlety-solo-piano/211036753 */
+    var match = url.pathname.match(/\/album\/([^/]+)\/\d+/i);
+    if (!match || !match[1]) return "";
+    try { return decodeURIComponent(match[1]).replace(/-/g, " "); } catch (err) { return match[1].replace(/-/g, " "); }
+  }
+
+  function albumNameFromPage() {
+    var heading = document.querySelector("h1");
+    return heading ? (heading.textContent || "").replace(/\s+/g, " ").trim() : "";
+  }
+
+  function storeSlug(a, url) {
+    var item = trackItem(a);
+    if (item) {
+      var track = kebabCase(trackNameFromItem(item));
+      if (track) return track;
+    }
+    var aria = a.getAttribute("aria-label");
+    if (aria) {
+      var ariaSlug = kebabCase(cleanStoreLabel(aria) || aria);
+      if (ariaSlug) return ariaSlug;
+    }
+    var path = (url.pathname || "").toLowerCase();
+    if (/\/artists?\//.test(path)) return "artist";
+
+    var text = (a.textContent || "").replace(/\s+/g, " ").trim();
+    if (!text) {
+      var img = a.querySelector ? a.querySelector("img[alt]") : null;
+      if (img) text = img.getAttribute("alt") || "";
+    }
+    var textSlug = kebabCase(cleanStoreLabel(text));
+    if (textSlug) return textSlug;
+
+    var albumSlug = kebabCase(albumNameFromUrl(url) || albumNameFromPage());
+    if (albumSlug) return albumSlug;
+    return "album";
+  }
+
+  function onStoreTap(event) {
+    if (event.type === "auxclick" && event.button !== 1) return;
+    var a = event.target && event.target.closest ? event.target.closest("a[href]") : null;
+    if (!a || a.hasAttribute("data-goatcounter-click")) return;
+    var url;
+    try { url = new URL(a.getAttribute("href"), location.href); } catch (err) { return; }
+    var prefix = storeHosts[url.hostname.toLowerCase()];
+    if (!prefix) return;
+    var slug = storeSlug(a, url);
+    if (!slug) return;
+    var name = prefix + "-" + slug;
+    try {
+      if (window.goatcounter && typeof window.goatcounter.count === "function") {
+        window.goatcounter.count({
+          path: name,
+          title: name,
+          referrer: window.location.pathname,
+          event: true
+        });
+      }
+    } catch (err) {}
+  }
+
+  document.addEventListener("click", onStoreTap, true);
+  document.addEventListener("auxclick", onStoreTap, true);
 })();
 
 /* Site menu. Same destinations on every page: About, Scores, Subscribe, then the eight albums.
