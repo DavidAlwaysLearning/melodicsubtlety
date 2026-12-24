@@ -16,6 +16,16 @@ The album page, with every track and its song links: [melodicsubtlety.com](https
 
 Also [Melodic Subtlety on Amazon Music](https://music.amazon.com/albums/B0012MBXHY).
 
+## Other albums
+- [All eight albums by David Rivera, machine-readable](https://lackadaisicalperfection.com/catalog.json)
+- [Lackadaisical Perfection](https://lackadaisicalperfection.com/)
+- [Piano Reveries and Phantasies](https://pianoreveries.com/)
+- [Piano In Colors](https://pianoincolors.com/)
+- [Clean Calm Piano](https://cleancalmpiano.com/)
+- [Tantalizing Proof](https://tantalizingproof.com/)
+- [Smitten with the Muses](https://smittenwiththemuses.com/)
+- [Where In The World Is Diane](https://whereintheworldisdiane.com/)
+
 ## Standout tracks
 Clarity is the one people already found. The album page also names Whisper, Sojourn, Constellation, and Reine.
 
